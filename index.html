@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#174a67">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mérőóra napló">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Mérőóra napló</title>
+  <style>
+    :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17212b;background:#f3f6f8}
+    *{box-sizing:border-box} body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+    header{background:#174a67;color:white;padding:20px 16px 16px}
+    header h1{font-size:23px;margin:0 0 5px} header p{margin:0;color:#d9e8ef;font-size:13px}
+    main{max-width:760px;margin:auto;padding:14px}
+    .tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+    button,.btn{border:0;border-radius:10px;padding:11px 13px;background:#174a67;color:white;font-size:14px;font-weight:600;cursor:pointer}
+    button.secondary{background:#e2ebf0;color:#174a67} button.danger{background:#a83232}
+    .tab{flex:1;min-width:100px}.tab.active{background:#174a67;color:#fff}.tab:not(.active){background:#e2ebf0;color:#174a67}
+    .panel,.card{background:white;border-radius:14px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #18394a12}
+    h2{font-size:18px;margin:0 0 12px} h3{font-size:16px;margin:0 0 8px}
+    label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px;color:#40515e}
+    input,select{width:100%;padding:12px;border:1px solid #cbd6dc;border-radius:9px;font-size:16px;background:white;color:#17212b}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .muted{color:#667783;font-size:13px}.big{font-size:22px;font-weight:700;color:#174a67}
+    .row{display:flex;justify-content:space-between;gap:12px;align-items:center}.reading{border-top:1px solid #e8eef1;padding:9px 0}
+    .pill{display:inline-block;background:#eaf2f6;color:#174a67;padding:4px 8px;border-radius:99px;font-size:12px}
+    .hidden{display:none!important}.empty{padding:18px;text-align:center;color:#667783}
+    .notice{font-size:12px;color:#667783;line-height:1.45;margin-top:10px}
+    @media(max-width:440px){.grid{grid-template-columns:1fr}.row{align-items:flex-start}}
+  </style>
+</head>
+<body>
+<header><h1>📊 Mérőóra napló</h1><p>Saját mérőállások és fogyasztások – az adatok ezen az eszközön maradnak.</p></header>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="overview">Áttekintés</button>
+    <button class="tab" data-tab="manage">Címek és mérők</button>
+    <button class="tab" data-tab="backup">Mentés</button>
+  </div>
+
+  <section id="overview">
+    <div class="panel">
+      <h2>Új mérőállás rögzítése</h2>
+      <label for="readMeter">Mérőóra</label><select id="readMeter"></select>
+      <div class="grid">
+        <div><label for="readDate">Dátum</label><input id="readDate" type="date"></div>
+        <div><label for="readValue">Mérőállás</label><input id="readValue" type="number" step="any" min="0" placeholder="pl. 1234.5"></div>
+      </div>
+      <div class="actions"><button id="saveReading">Mérőállás mentése</button></div>
+      <div class="notice">A fogyasztást a program a két legutóbbi, dátum szerint rendezett mérőállás különbségéből számolja.</div>
+    </div>
+    <div id="summary"></div>
+  </section>
+
+  <section id="manage" class="hidden">
+    <div class="panel">
+      <h2>Új cím felvétele</h2>
+      <label for="addressName">Cím / elnevezés</label><input id="addressName" placeholder="pl. Otthon – Miskolc">
+      <label for="addressText">Teljes cím (nem kötelező)</label><input id="addressText" placeholder="Utca, házszám, település">
+      <div class="actions"><button id="addAddress">Cím hozzáadása</button></div>
+    </div>
+    <div class="panel">
+      <h2>Új mérőóra felvétele</h2>
+      <label for="meterAddress">Melyik címhez?</label><select id="meterAddress"></select>
+      <div class="grid">
+        <div><label for="meterName">Mérő megnevezése</label><input id="meterName" placeholder="pl. Fő villanyóra"></div>
+        <div><label for="meterType">Típus</label><select id="meterType"><option>Villany</option><option>Gáz</option><option>Hideg víz</option><option>Meleg víz</option><option>Egyéb</option></select></div>
+      </div>
+      <label for="meterUnit">Mértékegység</label><select id="meterUnit"><option>kWh</option><option>m³</option><option>GJ</option><option>liter</option><option>db</option></select>
+      <div class="actions"><button id="addMeter">Mérőóra hozzáadása</button></div>
+    </div>
+    <div id="managementList"></div>
+  </section>
+
+  <section id="backup" class="hidden">
+    <div class="panel">
+      <h2>Adatok biztonsági mentése</h2>
+      <p class="muted">Mentsd le időnként a fájlt. Új telefonra vagy böngészőbe is vissza tudod tölteni.</p>
+      <div class="actions"><button id="exportData">Mentés letöltése</button></div>
+      <label for="importFile">Korábbi mentés visszatöltése (JSON)</label><input id="importFile" type="file" accept=".json,application/json">
+      <div class="actions"><button id="importData" class="secondary">Mentés visszatöltése</button></div>
+      <p class="notice">A visszatöltés a jelenlegi napló tartalmát lecseréli. Előtte érdemes külön mentést készíteni.</p>
+    </div>
+  </section>
+  <footer class="notice">Adatvédelem: a napló nem küld adatot szerverre. A rögzített adatok az alkalmazás böngésző-tárhelyén maradnak. A böngészőadatok törlése az adatokat is törölheti.</footer>
+</main>
+<script>
+const KEY='merooranaplo_pwa_v1';
+let db={addresses:[],meters:[],readings:[]};
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+$('readDate').value=today();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&Array.isArray(x.addresses))db=x}catch(e){}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(n){return Number(n).toLocaleString('hu-HU',{maximumFractionDigits:3})}
+function getMeterReadings(id){return db.readings.filter(r=>r.meterId===id).sort((a,b)=>a.date.localeCompare(b.date))}
+function render(){
+  const meters=db.meters;
+  $('readMeter').innerHTML=meters.length?meters.map(m=>`<option value="${m.id}">${esc(m.name)} – ${esc((db.addresses.find(a=>a.id===m.addressId)||{}).name||'')}</option>`).join(''):'<option value="">Előbb vegyél fel mérőórát</option>';
+  $('meterAddress').innerHTML=db.addresses.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  $('addMeter').disabled=!db.addresses.length;
+  $('summary').innerHTML=meters.length?meters.map(m=>{
+    const a=db.addresses.find(x=>x.id===m.addressId), rs=getMeterReadings(m.id), last=rs.at(-1), prev=rs.at(-2);
+    const diff=last&&prev?last.value-prev.value:null;
+    return `<article class="card"><div class="row"><div><h3>${esc(m.name)}</h3><div class="muted">${esc(a?.name||'')} · ${esc(m.type)} · ${esc(m.unit)}</div></div><span class="pill">${rs.length} mérés</span></div>
+      <div style="margin-top:12px" class="row"><div><div class="muted">Legutóbbi állás</div><div class="big">${last?fmt(last.value)+' '+esc(m.unit):'–'}</div><div class="muted">${last?last.date:'Nincs rögzített adat'}</div></div>
+      <div><div class="muted">Utolsó időszak fogyasztása</div><div class="big">${diff!==null?fmt(diff)+' '+esc(m.unit):'–'}</div><div class="muted">${prev&&last?prev.date+' – '+last.date:'Két mérés szükséges'}</div></div></div>
+      <div style="margin-top:12px">${rs.slice().reverse().map(r=>`<div class="reading row"><span>${r.date}</span><strong>${fmt(r.value)} ${esc(m.unit)}</strong><button class="secondary" data-delread="${r.id}">Törlés</button></div>`).join('')}</div>
+    </article>`;
+  }).join(''):'<div class="panel empty">Még nincs mérőóra. A „Címek és mérők” résznél először adj hozzá egy címet, majd mérőórát.</div>';
+  $('managementList').innerHTML=db.addresses.map(a=>`<div class="card"><div class="row"><div><h3>${esc(a.name)}</h3><div class="muted">${esc(a.address||'')}</div></div><button class="danger" data-deladdr="${a.id}">Cím törlése</button></div>
+  ${meters.filter(m=>m.addressId===a.id).map(m=>`<div class="reading row"><span>${esc(m.name)} <span class="pill">${esc(m.type)}</span></span><button class="secondary" data-delmeter="${m.id}">Mérő törlése</button></div>`).join('')||'<div class="muted">Még nincs mérőóra ezen a címen.</div>'}</div>`).join('')||'<div class="empty">Még nincs felvett cím.</div>';
+}
+$('addAddress').onclick=()=>{let name=$('addressName').value.trim();if(!name)return alert('Írd be a cím elnevezését.');db.addresses.push({id:crypto.randomUUID(),name,address:$('addressText').value.trim()});$('addressName').value='';$('addressText').value='';save()};
+$('addMeter').onclick=()=>{let name=$('meterName').value.trim(),addressId=$('meterAddress').value;if(!name||!addressId)return alert('Add meg a mérő nevét és a címet.');db.meters.push({id:crypto.randomUUID(),addressId,name,type:$('meterType').value,unit:$('meterUnit').value});$('meterName').value='';save()};
+$('saveReading').onclick=()=>{let meterId=$('readMeter').value,date=$('readDate').value,value=Number($('readValue').value);if(!meterId)return alert('Előbb vegyél fel mérőórát.');if(!date||$('readValue').value===''||!Number.isFinite(value)||value<0)return alert('Ellenőrizd a dátumot és a mérőállást.');db.readings.push({id:crypto.randomUUID(),meterId,date,value});$('readValue').value='';save();alert('A mérőállást elmentettem.')};
+document.addEventListener('click',e=>{
+ const r=e.target.dataset.delread,m=e.target.dataset.delmeter,a=e.target.dataset.deladdr;
+ if(r&&confirm('Törlöd ezt a mérőállást?')){db.readings=db.readings.filter(x=>x.id!==r);save()}
+ if(m&&confirm('Törlöd a mérőt és az összes hozzá tartozó mérőállást?')){db.meters=db.meters.filter(x=>x.id!==m);db.readings=db.readings.filter(x=>x.meterId!==m);save()}
+ if(a&&confirm('Törlöd a címet, a hozzá tartozó mérőket és mérőállásokat?')){const ids=db.meters.filter(x=>x.addressId===a).map(x=>x.id);db.addresses=db.addresses.filter(x=>x.id!==a);db.meters=db.meters.filter(x=>x.addressId!==a);db.readings=db.readings.filter(x=>!ids.includes(x.meterId));save()}
+});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['overview','manage','backup'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))});
+$('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='merooranaplo-mentes-'+today()+'.json';a.click();URL.revokeObjectURL(url)};
+$('importData').onclick=async()=>{const f=$('importFile').files[0];if(!f)return alert('Válaszd ki a mentésfájlt.');try{const x=JSON.parse(await f.text());if(!Array.isArray(x.addresses)||!Array.isArray(x.meters)||!Array.isArray(x.readings))throw Error();if(!confirm('Biztosan lecseréled a jelenlegi naplót a kiválasztott mentésre?'))return;db=x;save();alert('A mentést visszatöltöttem.')}catch(e){alert('Ez a fájl nem érvényes mérőóra-napló mentés.')}}
+load();render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
